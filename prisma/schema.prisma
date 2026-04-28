@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String     @id @default(cuid())
+  name         String
+  email        String     @unique
+  passwordHash String
+  resumes      Resume[]
+  analyses     Analysis[]
+  deadlines    Deadline[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+model Resume {
+  id          String     @id @default(cuid())
+  userId      String
+  title       String
+  contentText String
+  sourceType  String
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  analyses    Analysis[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model Analysis {
+  id                String     @id @default(cuid())
+  userId            String
+  resumeId          String
+  jobTitle          String?
+  companyName       String?
+  jobDescription    String
+  matchScore        Int
+  matchedSkills     Json
+  missingSkills     Json
+  suggestions       Json
+  suggestedProjects Json
+  user              User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resume            Resume     @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  deadlines         Deadline[]
+  createdAt         DateTime   @default(now())
+}
+
+model Deadline {
+  id             String    @id @default(cuid())
+  userId         String
+  analysisId     String?
+  companyName    String
+  jobTitle       String
+  applicationUrl String?
+  deadlineDate   DateTime
+  status         String    @default("SAVED")
+  notes          String?
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  analysis       Analysis? @relation(fields: [analysisId], references: [id], onDelete: SetNull)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
