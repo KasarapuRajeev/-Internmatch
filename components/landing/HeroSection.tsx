@@ -24,7 +24,7 @@ export function HeroSection() {
 
         <div className="mt-9 flex flex-col gap-4 sm:flex-row">
           <Link
-            href="/analyzer"
+            href="/signup"
             className="rounded-md bg-blue-500 px-6 py-3 text-center text-base font-semibold text-white shadow-[0_0_34px_rgba(37,99,235,0.45)] transition hover:bg-blue-400"
           >
             Analyze Resume
