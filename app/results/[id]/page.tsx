@@ -52,7 +52,7 @@ export default async function ResultPage({ params }: ResultPageProps) {
   const suggestions = asStringArray(analysis.suggestions);
   const suggestedProjects = asStringArray(analysis.suggestedProjects);
   const readinessReport = getReadinessReport(analysis.readinessReport);
-  const engineLabel = readinessReport?.engine === "ai" ? "GPT-5.5 AI analysis" : "Keyword fallback";
+  const engineLabel = readinessReport?.engine === "ai" ? "AI readiness engine" : "Keyword fallback";
   const recommendation = readinessReport?.applyRecommendation.replaceAll("_", " ") ?? "IMPROVE FIRST";
 
   return (
