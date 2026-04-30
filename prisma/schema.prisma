@@ -42,6 +42,7 @@ model Analysis {
   missingSkills     Json
   suggestions       Json
   suggestedProjects Json
+  readinessReport   Json?
   user              User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   resume            Resume     @relation(fields: [resumeId], references: [id], onDelete: Cascade)
   deadlines         Deadline[]

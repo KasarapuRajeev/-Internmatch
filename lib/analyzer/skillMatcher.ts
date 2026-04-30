@@ -61,5 +61,34 @@ export function analyzeResumeMatch(resumeText: string, jobDescription: string): 
     missingSkills,
     suggestions: buildSuggestions(missingSkills, matchScore),
     suggestedProjects: buildProjectIdeas(missingSkills),
+    readinessReport: {
+      engine: "keyword",
+      skillFitScore: matchScore,
+      projectRelevanceScore: Math.max(0, matchScore - 10),
+      experienceFitScore: Math.max(0, matchScore - 15),
+      resumeClarityScore: 60,
+      confidenceScore: jobSkills.length === 0 ? 35 : 55,
+      applyRecommendation:
+        matchScore >= 75 ? "APPLY_NOW" : matchScore >= 45 ? "IMPROVE_FIRST" : "SKIP_FOR_NOW",
+      summary:
+        "This fallback report is based on skill keyword overlap. Add an OpenAI API key to unlock deeper reasoning.",
+      matchedEvidence: matchedSkills.map((skill) => `Your resume appears to show ${skill}.`),
+      missingProofPoints: missingSkills.map((skill) => `The job mentions ${skill}, but your resume does not clearly prove it.`),
+      resumeBulletImprovements: [
+        {
+          originalIssue: "Resume bullets may not show measurable outcomes.",
+          improvedBullet: "Built a project using relevant tools and improved a clear metric or user workflow.",
+          whyItHelps: "Internship reviewers need proof of skill, not only a list of technologies.",
+        },
+      ],
+      sevenDayPlan: [
+        "Day 1: Add the most important missing skills to a focused learning plan.",
+        "Day 2-3: Build a small project that proves one missing skill.",
+        "Day 4: Add screenshots, README, and measurable outcomes.",
+        "Day 5: Rewrite resume bullets around impact.",
+        "Day 6: Tailor the resume to the internship description.",
+        "Day 7: Apply and track the deadline.",
+      ],
+    },
   };
 }

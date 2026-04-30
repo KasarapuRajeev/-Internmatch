@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "../../../lib/auth";
+import { analyzeResumeWithAi, canUseAiAnalyzer } from "../../../lib/analyzer/aiAnalyzer";
+import { analyzeResumeWithGemini, canUseGeminiAnalyzer } from "../../../lib/analyzer/geminiAnalyzer";
 import { analyzeResumeMatch } from "../../../lib/analyzer/skillMatcher";
 import { prisma } from "../../../lib/prisma";
 
@@ -39,7 +41,31 @@ export async function POST(request: Request) {
     );
   }
 
-  const result = analyzeResumeMatch(resumeText, jobDescription);
+  let result = analyzeResumeMatch(resumeText, jobDescription);
+
+  if (canUseGeminiAnalyzer()) {
+    try {
+      result = await analyzeResumeWithGemini({
+        resumeText,
+        jobDescription,
+        jobTitle,
+        companyName,
+      });
+    } catch (error) {
+      console.error("Gemini analyzer failed. Trying OpenAI or keyword fallback.", error);
+    }
+  } else if (canUseAiAnalyzer()) {
+    try {
+      result = await analyzeResumeWithAi({
+        resumeText,
+        jobDescription,
+        jobTitle,
+        companyName,
+      });
+    } catch (error) {
+      console.error("AI analyzer failed. Falling back to keyword matcher.", error);
+    }
+  }
 
   const resume = await prisma.resume.create({
     data: {
@@ -63,6 +89,7 @@ export async function POST(request: Request) {
       missingSkills: result.missingSkills,
       suggestions: result.suggestions,
       suggestedProjects: result.suggestedProjects,
+      readinessReport: result.readinessReport,
     },
     select: { id: true },
   });
