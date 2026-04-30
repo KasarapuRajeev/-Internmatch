@@ -32,12 +32,20 @@ export default async function DashboardPage() {
             This is your InternMatch home. Next we will add saved analyses,
             match scores, and internship deadlines here.
           </p>
-          <Link
-            href="/analyzer"
-            className="mt-6 inline-flex rounded-md bg-blue-500 px-5 py-3 font-semibold text-white transition hover:bg-blue-400"
-          >
-            Analyze Resume
-          </Link>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <Link
+              href="/analyzer"
+              className="rounded-md bg-blue-500 px-5 py-3 text-center font-semibold text-white transition hover:bg-blue-400"
+            >
+              Analyze Resume
+            </Link>
+            <Link
+              href="/deadlines"
+              className="rounded-md border border-white/15 px-5 py-3 text-center font-semibold text-slate-200 transition hover:border-blue-300"
+            >
+              Track Deadlines
+            </Link>
+          </div>
         </section>
 
         <section className="grid gap-4 md:grid-cols-3">
