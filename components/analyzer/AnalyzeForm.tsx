@@ -1,12 +1,55 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 export function AnalyzeForm() {
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
   const [error, setError] = useState("");
+  const [jobDescription, setJobDescription] = useState("");
+  const [jobSourceUrl, setJobSourceUrl] = useState("");
+  const [isFetchingJob, setIsFetchingJob] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  async function handleFetchJob() {
+    const form = formRef.current;
+
+    if (!form) {
+      return;
+    }
+
+    setError("");
+    setJobSourceUrl("");
+    setIsFetchingJob(true);
+
+    const formData = new FormData(form);
+    const response = await fetch("/api/jobs/fetch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        companyName: String(formData.get("companyName") ?? ""),
+        jobTitle: String(formData.get("jobTitle") ?? ""),
+        jobUrl: String(formData.get("jobUrl") ?? ""),
+      }),
+    });
+
+    const data = (await response.json()) as {
+      jobDescription?: string;
+      sourceUrl?: string;
+      error?: string;
+    };
+
+    setIsFetchingJob(false);
+
+    if (!response.ok || !data.jobDescription) {
+      setError(data.error ?? "Could not fetch this job description. Paste it manually instead.");
+      return;
+    }
+
+    setJobDescription(data.jobDescription);
+    setJobSourceUrl(data.sourceUrl ?? "");
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -19,7 +62,8 @@ export function AnalyzeForm() {
       resumeText: String(formData.get("resumeText") ?? ""),
       jobTitle: String(formData.get("jobTitle") ?? ""),
       companyName: String(formData.get("companyName") ?? ""),
-      jobDescription: String(formData.get("jobDescription") ?? ""),
+      jobDescription,
+      jobSourceUrl,
     };
 
     const response = await fetch("/api/analyze", {
@@ -40,7 +84,7 @@ export function AnalyzeForm() {
   }
 
   return (
-    <form className="grid gap-6" onSubmit={handleSubmit}>
+    <form ref={formRef} className="grid gap-6" onSubmit={handleSubmit}>
       <div className="grid gap-4 lg:grid-cols-2">
         <label className="block">
           <span className="text-sm font-medium text-slate-300">Resume title</span>
@@ -70,6 +114,42 @@ export function AnalyzeForm() {
         />
       </label>
 
+      <section className="rounded-lg border border-blue-300/20 bg-blue-500/10 p-5">
+        <div className="grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
+          <label className="block">
+            <span className="text-sm font-medium text-slate-300">Job URL optional</span>
+            <input
+              name="jobUrl"
+              type="url"
+              className="mt-2 w-full rounded-md border border-white/10 bg-slate-950 px-4 py-3 text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400"
+              placeholder="https://company.com/careers/software-intern"
+            />
+          </label>
+          <button
+            type="button"
+            onClick={handleFetchJob}
+            disabled={isFetchingJob}
+            className="rounded-md bg-white px-5 py-3 font-semibold text-slate-950 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isFetchingJob ? "Fetching JD..." : "Fetch JD"}
+          </button>
+        </div>
+        <p className="mt-3 text-sm leading-6 text-blue-100/80">
+          Add a job URL for best results, or enter company and internship title
+          above and InternMatch will search for the job description.
+        </p>
+        {jobSourceUrl ? (
+          <a
+            href={jobSourceUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-3 inline-block text-sm font-semibold text-blue-200 hover:text-white"
+          >
+            Source: {jobSourceUrl}
+          </a>
+        ) : null}
+      </section>
+
       <div className="grid gap-6 lg:grid-cols-2">
         <label className="block">
           <span className="text-sm font-medium text-slate-300">Paste resume text</span>
@@ -90,8 +170,10 @@ export function AnalyzeForm() {
             required
             minLength={80}
             rows={14}
+            value={jobDescription}
+            onChange={(event) => setJobDescription(event.target.value)}
             className="mt-2 w-full resize-none rounded-md border border-white/10 bg-slate-950 px-4 py-3 text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400"
-            placeholder="Paste the internship job description here..."
+            placeholder="Fetch the job description or paste it manually here..."
           />
         </label>
       </div>

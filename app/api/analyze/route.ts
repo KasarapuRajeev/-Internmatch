@@ -11,6 +11,7 @@ type AnalyzeBody = {
   jobTitle?: string;
   companyName?: string;
   jobDescription?: string;
+  jobSourceUrl?: string;
 };
 
 export async function POST(request: Request) {
@@ -26,6 +27,7 @@ export async function POST(request: Request) {
   const resumeTitle = body.resumeTitle?.trim() || "Resume analysis";
   const jobTitle = body.jobTitle?.trim() || null;
   const companyName = body.companyName?.trim() || null;
+  const jobSourceUrl = body.jobSourceUrl?.trim() || null;
 
   if (resumeText.length < 80) {
     return NextResponse.json(
@@ -84,6 +86,7 @@ export async function POST(request: Request) {
       jobTitle,
       companyName,
       jobDescription,
+      jobSourceUrl,
       matchScore: result.matchScore,
       matchedSkills: result.matchedSkills,
       missingSkills: result.missingSkills,

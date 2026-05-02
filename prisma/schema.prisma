@@ -37,6 +37,7 @@ model Analysis {
   jobTitle          String?
   companyName       String?
   jobDescription    String
+  jobSourceUrl      String?
   matchScore        Int
   matchedSkills     Json
   missingSkills     Json

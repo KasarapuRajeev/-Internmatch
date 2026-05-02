@@ -84,6 +84,16 @@ export default async function ResultPage({ params }: ResultPageProps) {
             <p className="mt-2 text-slate-400">
               {analysis.companyName ?? "Company not specified"}
             </p>
+            {analysis.jobSourceUrl ? (
+              <a
+                href={analysis.jobSourceUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-4 inline-block text-sm font-semibold text-blue-200 hover:text-white"
+              >
+                View job source
+              </a>
+            ) : null}
             <p className="mt-6 rounded-md border border-white/10 bg-slate-950/60 px-4 py-3 text-sm text-blue-100">
               {engineLabel}
             </p>
