@@ -71,7 +71,7 @@ export function analyzeResumeMatch(resumeText: string, jobDescription: string): 
       applyRecommendation:
         matchScore >= 75 ? "APPLY_NOW" : matchScore >= 45 ? "IMPROVE_FIRST" : "SKIP_FOR_NOW",
       summary:
-        "This fallback report is based on skill keyword overlap. Add an OpenAI API key to unlock deeper reasoning.",
+        "AI analysis was unavailable, so this report used keyword fallback. Try again after quota resets or check your AI API key.",
       matchedEvidence: matchedSkills.map((skill) => `Your resume appears to show ${skill}.`),
       missingProofPoints: missingSkills.map((skill) => `The job mentions ${skill}, but your resume does not clearly prove it.`),
       resumeBulletImprovements: [

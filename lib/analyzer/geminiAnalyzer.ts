@@ -138,6 +138,16 @@ export async function analyzeResumeWithGemini({
         `Internship title: ${jobTitle ?? "Not provided"}`,
         `Company: ${companyName ?? "Not provided"}`,
         "",
+        "Scoring rules:",
+        "- Be harsh and realistic, like a Google recruiter screening a competitive internship.",
+        "- Count skills marked as beginner, basic, familiar, learning, or exposure as only 30% of full skill credit, not 100%.",
+        "- Beginner React.js must not equal production React.js. Basic Git must not equal CI/CD or team Git workflow experience.",
+        "- If the resume has no real internship, job, freelance, research, open-source, or production-style experience, cap experienceFitScore at 40.",
+        "- Missing bonus/preferred skills must reduce the overall matchScore, not only the missingSkills list.",
+        "- Do not award high projectRelevanceScore unless projects prove the exact tools and responsibilities in the job description.",
+        "- Do not infer experience from coursework alone. Coursework can support skills, but it is weaker than shipped projects or real work.",
+        "- Penalize vague bullets, tool lists without outcomes, and claims without project/work evidence.",
+        "",
         "Resume:",
         resumeText,
         "",
@@ -146,11 +156,11 @@ export async function analyzeResumeWithGemini({
       ].join("\n"),
     ],
     config: {
-      temperature: 0.2,
+      temperature: 0,
       responseMimeType: "application/json",
       responseSchema: reportSchema,
       systemInstruction:
-        "You are InternMatch's internship readiness evaluator. Score strictly from evidence in the resume and job description. Do not invent experience. Return only practical, student-friendly, structured JSON. Set readinessReport.engine to ai.",
+        "You are InternMatch's internship readiness evaluator and must behave like a strict Google recruiter screening a competitive internship. Score only from evidence in the resume and job description. Do not invent experience or assume unstated skills. Skills described as beginner, basic, familiar, learning, exposure, or similar count as only 30% of full skill credit, not 100%. Beginner React.js must not equal production React.js. Basic Git must not equal CI/CD or team Git workflow experience. If there is no real internship, job, freelance, research, open-source, or production-style experience, experienceFitScore must be 40 or lower. Missing bonus or preferred skills must reduce the overall matchScore. Be harsh and realistic, but give practical student-friendly improvement advice. Return only structured JSON. Set readinessReport.engine to ai.",
     },
   });
 

@@ -125,6 +125,7 @@ export async function analyzeResumeWithAi({
 
   const response = await client.responses.create({
     model,
+    temperature: 0,
     input: [
       {
         role: "system",

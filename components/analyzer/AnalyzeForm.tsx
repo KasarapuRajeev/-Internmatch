@@ -7,10 +7,47 @@ export function AnalyzeForm() {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [error, setError] = useState("");
+  const [resumeText, setResumeText] = useState("");
+  const [resumeFileName, setResumeFileName] = useState("");
   const [jobDescription, setJobDescription] = useState("");
   const [jobSourceUrl, setJobSourceUrl] = useState("");
+  const [isExtractingResume, setIsExtractingResume] = useState(false);
   const [isFetchingJob, setIsFetchingJob] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  async function handleResumeUpload(file: File | undefined) {
+    if (!file) {
+      return;
+    }
+
+    setError("");
+    setResumeFileName("");
+    setIsExtractingResume(true);
+
+    const uploadData = new FormData();
+    uploadData.append("resume", file);
+
+    const response = await fetch("/api/resume/extract", {
+      method: "POST",
+      body: uploadData,
+    });
+
+    const data = (await response.json()) as {
+      resumeText?: string;
+      fileName?: string;
+      error?: string;
+    };
+
+    setIsExtractingResume(false);
+
+    if (!response.ok || !data.resumeText) {
+      setError(data.error ?? "Could not extract text from this resume. Paste it manually instead.");
+      return;
+    }
+
+    setResumeText(data.resumeText);
+    setResumeFileName(data.fileName ?? file.name);
+  }
 
   async function handleFetchJob() {
     const form = formRef.current;
@@ -59,7 +96,7 @@ export function AnalyzeForm() {
     const formData = new FormData(event.currentTarget);
     const payload = {
       resumeTitle: String(formData.get("resumeTitle") ?? ""),
-      resumeText: String(formData.get("resumeText") ?? ""),
+      resumeText,
       jobTitle: String(formData.get("jobTitle") ?? ""),
       companyName: String(formData.get("companyName") ?? ""),
       jobDescription,
@@ -151,17 +188,34 @@ export function AnalyzeForm() {
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <label className="block">
-          <span className="text-sm font-medium text-slate-300">Paste resume text</span>
+        <div className="block">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <span className="text-sm font-medium text-slate-300">Resume text</span>
+            <label className="inline-flex cursor-pointer items-center justify-center rounded-md border border-white/15 px-4 py-2 text-sm font-semibold text-slate-200 transition hover:border-blue-300">
+              {isExtractingResume ? "Extracting..." : "Upload Resume"}
+              <input
+                type="file"
+                accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+                className="hidden"
+                disabled={isExtractingResume}
+                onChange={(event) => handleResumeUpload(event.target.files?.[0])}
+              />
+            </label>
+          </div>
+          {resumeFileName ? (
+            <p className="mt-2 text-xs text-blue-200">Extracted from {resumeFileName}</p>
+          ) : null}
           <textarea
             name="resumeText"
             required
             minLength={80}
             rows={14}
+            value={resumeText}
+            onChange={(event) => setResumeText(event.target.value)}
             className="mt-2 w-full resize-none rounded-md border border-white/10 bg-slate-950 px-4 py-3 text-white outline-none transition placeholder:text-slate-600 focus:border-blue-400"
-            placeholder="Paste your resume text here..."
+            placeholder="Upload a resume or paste your resume text here..."
           />
-        </label>
+        </div>
 
         <label className="block">
           <span className="text-sm font-medium text-slate-300">Paste job description</span>
