@@ -33,9 +33,8 @@ export default async function AnalyzerPage() {
             Compare your resume with an internship.
           </h1>
           <p className="mt-4 max-w-2xl text-slate-400">
-            Paste your resume and the job description. InternMatch will score
-            the fit, show missing skills, and suggest what to improve before
-            applying.
+            Upload or paste your resume, fetch the job description, and get a
+            realistic readiness report before you apply.
           </p>
         </section>
 
