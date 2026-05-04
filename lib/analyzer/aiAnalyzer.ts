@@ -128,10 +128,11 @@ export async function analyzeResumeWithAi({
 }): Promise<AnalysisResult> {
   const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
   const model = process.env.OPENAI_ANALYZER_MODEL || "gpt-5.5";
+  const supportsTemperature = !model.startsWith("gpt-5");
 
   const response = await client.responses.create({
     model,
-    temperature: 0,
+    ...(supportsTemperature ? { temperature: 0 } : {}),
     input: [
       {
         role: "system",

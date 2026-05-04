@@ -17,9 +17,40 @@ type AnalyzeBody = {
 
 type AnalyzerProvider = "openai" | "gemini" | "keyword";
 
-function getErrorMessage(error: unknown) {
+function extractApiErrorText(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
+  const jsonStart = message.indexOf("{");
+  const jsonEnd = message.lastIndexOf("}");
+
+  if (jsonStart >= 0 && jsonEnd > jsonStart) {
+    try {
+      const parsed = JSON.parse(message.slice(jsonStart, jsonEnd + 1)) as {
+        error?: { message?: string; status?: string; code?: number };
+      };
+
+      if (parsed.error?.message) {
+        return parsed.error.message;
+      }
+    } catch {
+      return message;
+    }
+  }
+
+  return message;
+}
+
+function getErrorMessage(error: unknown) {
+  const message =
+    typeof error === "object" &&
+    error !== null &&
+    "error" in error &&
+    typeof (error as { error?: { message?: unknown } }).error?.message === "string"
+      ? (error as { error: { message: string } }).error.message
+      : extractApiErrorText(error);
   const lowerMessage = message.toLowerCase();
+  const status = typeof error === "object" && error !== null && "status" in error
+    ? Number((error as { status?: unknown }).status)
+    : null;
 
   if (
     lowerMessage.includes("429") ||
@@ -29,6 +60,15 @@ function getErrorMessage(error: unknown) {
     lowerMessage.includes("billing")
   ) {
     return "quota or billing limit reached";
+  }
+
+  if (
+    status === 503 ||
+    lowerMessage.includes("high demand") ||
+    lowerMessage.includes("temporarily unavailable") ||
+    lowerMessage.includes("unavailable")
+  ) {
+    return "temporary service overload. Try again later";
   }
 
   if (lowerMessage.includes("api key") || lowerMessage.includes("unauthorized")) {
