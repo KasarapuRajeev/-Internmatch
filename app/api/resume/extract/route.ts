@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "../../../../lib/auth";
 import { extractResumeTextWithGemini } from "../../../../lib/resume/geminiOcr";
+import { extractResumeTextWithOcrSpace, hasOcrSpaceKey } from "../../../../lib/resume/ocrSpace";
+import { extractTextFromPdf } from "../../../../lib/resume/pdfText";
+import { validateResumeFile } from "../../../../lib/resume/resumeFile";
 
 function getFriendlyExtractionError(error: unknown) {
   const message = error instanceof Error ? error.message : "";
@@ -24,6 +27,37 @@ function getFriendlyExtractionError(error: unknown) {
   return "Could not extract text from this resume. Paste it manually instead.";
 }
 
+async function extractResumeText(file: File) {
+  validateResumeFile(file);
+
+  if (file.type === "application/pdf") {
+    const pdfText = await extractTextFromPdf(file);
+
+    if (pdfText) {
+      return {
+        resumeText: pdfText,
+        extractionMethod: "Local PDF text extraction",
+      };
+    }
+  }
+
+  if (hasOcrSpaceKey()) {
+    try {
+      return {
+        resumeText: await extractResumeTextWithOcrSpace(file),
+        extractionMethod: "OCR.space OCR",
+      };
+    } catch (error) {
+      console.warn("OCR.space extraction failed. Trying Gemini fallback.", error);
+    }
+  }
+
+  return {
+    resumeText: await extractResumeTextWithGemini(file),
+    extractionMethod: "Gemini OCR fallback",
+  };
+}
+
 export async function POST(request: Request) {
   const user = await getCurrentUser();
 
@@ -39,10 +73,11 @@ export async function POST(request: Request) {
   }
 
   try {
-    const resumeText = await extractResumeTextWithGemini(file);
+    const result = await extractResumeText(file);
 
     return NextResponse.json({
-      resumeText,
+      resumeText: result.resumeText,
+      extractionMethod: result.extractionMethod,
       fileName: file.name,
     });
   } catch (error) {

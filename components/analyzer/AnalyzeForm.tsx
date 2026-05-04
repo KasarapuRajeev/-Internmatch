@@ -9,6 +9,7 @@ export function AnalyzeForm() {
   const [error, setError] = useState("");
   const [resumeText, setResumeText] = useState("");
   const [resumeFileName, setResumeFileName] = useState("");
+  const [resumeExtractionMethod, setResumeExtractionMethod] = useState("");
   const [jobDescription, setJobDescription] = useState("");
   const [jobSourceUrl, setJobSourceUrl] = useState("");
   const [isExtractingResume, setIsExtractingResume] = useState(false);
@@ -22,6 +23,7 @@ export function AnalyzeForm() {
 
     setError("");
     setResumeFileName("");
+    setResumeExtractionMethod("");
     setIsExtractingResume(true);
 
     const uploadData = new FormData();
@@ -35,6 +37,7 @@ export function AnalyzeForm() {
     const data = (await response.json()) as {
       resumeText?: string;
       fileName?: string;
+      extractionMethod?: string;
       error?: string;
     };
 
@@ -47,6 +50,7 @@ export function AnalyzeForm() {
 
     setResumeText(data.resumeText);
     setResumeFileName(data.fileName ?? file.name);
+    setResumeExtractionMethod(data.extractionMethod ?? "Resume text extraction");
   }
 
   async function handleFetchJob() {
@@ -203,7 +207,10 @@ export function AnalyzeForm() {
             </label>
           </div>
           {resumeFileName ? (
-            <p className="mt-2 text-xs text-blue-200">Extracted from {resumeFileName}</p>
+            <p className="mt-2 text-xs text-blue-200">
+              Extracted from {resumeFileName}
+              {resumeExtractionMethod ? ` using ${resumeExtractionMethod}` : ""}
+            </p>
           ) : null}
           <textarea
             name="resumeText"
