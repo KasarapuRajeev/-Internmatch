@@ -1,4 +1,5 @@
 import { AnalysisResult } from "../../types/analysis";
+import { getRecommendationForScore } from "./recommendation";
 import { skillKeywords } from "./skillKeywords";
 
 function normalizeText(value: string) {
@@ -68,8 +69,7 @@ export function analyzeResumeMatch(resumeText: string, jobDescription: string): 
       experienceFitScore: Math.max(0, matchScore - 15),
       resumeClarityScore: 60,
       confidenceScore: jobSkills.length === 0 ? 35 : 55,
-      applyRecommendation:
-        matchScore >= 75 ? "APPLY_NOW" : matchScore >= 45 ? "IMPROVE_FIRST" : "SKIP_FOR_NOW",
+      applyRecommendation: getRecommendationForScore(matchScore),
       summary:
         "AI analysis was unavailable, so this report used keyword fallback. Try again after quota resets or check your AI API key.",
       matchedEvidence: matchedSkills.map((skill) => `Your resume appears to show ${skill}.`),

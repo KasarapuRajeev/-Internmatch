@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "../../../lib/auth";
+import { getConsistentRecommendation } from "../../../lib/analyzer/recommendation";
 import { prisma } from "../../../lib/prisma";
 import { ReadinessReport } from "../../../types/analysis";
 
@@ -109,7 +110,10 @@ export default async function ResultPage({ params }: ResultPageProps) {
   const suggestedProjects = asStringArray(analysis.suggestedProjects);
   const readinessReport = getReadinessReport(analysis.readinessReport);
   const engineLabel = readinessReport?.engine === "ai" ? "AI readiness engine" : "Keyword fallback";
-  const recommendation = readinessReport?.applyRecommendation ?? "IMPROVE_FIRST";
+  const recommendation = getConsistentRecommendation(
+    analysis.matchScore,
+    readinessReport?.applyRecommendation,
+  );
   const recommendationLabel = formatRecommendation(recommendation);
 
   return (

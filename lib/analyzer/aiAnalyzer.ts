@@ -1,5 +1,6 @@
 import OpenAI from "openai";
 import { AnalysisResult, ReadinessReport } from "../../types/analysis";
+import { getConsistentRecommendation } from "./recommendation";
 
 const reportSchema = {
   type: "object",
@@ -81,6 +82,7 @@ function cleanStringArray(value: string[], maxItems: number) {
 }
 
 function normalizeReport(result: AnalysisResult): AnalysisResult {
+  const matchScore = clampScore(result.matchScore);
   const report: ReadinessReport = {
     ...result.readinessReport,
     engine: "ai",
@@ -89,6 +91,10 @@ function normalizeReport(result: AnalysisResult): AnalysisResult {
     experienceFitScore: clampScore(result.readinessReport.experienceFitScore),
     resumeClarityScore: clampScore(result.readinessReport.resumeClarityScore),
     confidenceScore: clampScore(result.readinessReport.confidenceScore),
+    applyRecommendation: getConsistentRecommendation(
+      matchScore,
+      result.readinessReport.applyRecommendation,
+    ),
     matchedEvidence: cleanStringArray(result.readinessReport.matchedEvidence, 8),
     missingProofPoints: cleanStringArray(result.readinessReport.missingProofPoints, 8),
     sevenDayPlan: cleanStringArray(result.readinessReport.sevenDayPlan, 7),
@@ -96,7 +102,7 @@ function normalizeReport(result: AnalysisResult): AnalysisResult {
   };
 
   return {
-    matchScore: clampScore(result.matchScore),
+    matchScore,
     matchedSkills: cleanStringArray(result.matchedSkills, 12),
     missingSkills: cleanStringArray(result.missingSkills, 12),
     suggestions: cleanStringArray(result.suggestions, 8),
