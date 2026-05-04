@@ -8,6 +8,8 @@ export type ResumeBulletImprovement = {
 
 export type ReadinessReport = {
   engine: "ai" | "keyword";
+  analyzerProvider?: "openai" | "gemini" | "keyword";
+  apiMessages?: string[];
   skillFitScore: number;
   projectRelevanceScore: number;
   experienceFitScore: number;

@@ -4,6 +4,7 @@ import { analyzeResumeWithAi, canUseAiAnalyzer } from "../../../lib/analyzer/aiA
 import { analyzeResumeWithGemini, canUseGeminiAnalyzer } from "../../../lib/analyzer/geminiAnalyzer";
 import { analyzeResumeMatch } from "../../../lib/analyzer/skillMatcher";
 import { prisma } from "../../../lib/prisma";
+import { AnalysisResult } from "../../../types/analysis";
 
 type AnalyzeBody = {
   resumeTitle?: string;
@@ -13,6 +14,48 @@ type AnalyzeBody = {
   jobDescription?: string;
   jobSourceUrl?: string;
 };
+
+type AnalyzerProvider = "openai" | "gemini" | "keyword";
+
+function getErrorMessage(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error);
+  const lowerMessage = message.toLowerCase();
+
+  if (
+    lowerMessage.includes("429") ||
+    lowerMessage.includes("quota") ||
+    lowerMessage.includes("insufficient_quota") ||
+    lowerMessage.includes("resource_exhausted") ||
+    lowerMessage.includes("billing")
+  ) {
+    return "quota or billing limit reached";
+  }
+
+  if (lowerMessage.includes("api key") || lowerMessage.includes("unauthorized")) {
+    return "API key problem";
+  }
+
+  if (lowerMessage.includes("rate")) {
+    return "rate limit reached";
+  }
+
+  return "request failed";
+}
+
+function attachAnalyzerMetadata(
+  result: AnalysisResult,
+  provider: AnalyzerProvider,
+  apiMessages: string[],
+): AnalysisResult {
+  return {
+    ...result,
+    readinessReport: {
+      ...result.readinessReport,
+      analyzerProvider: provider,
+      apiMessages,
+    },
+  };
+}
 
 export async function POST(request: Request) {
   const user = await getCurrentUser();
@@ -43,20 +86,11 @@ export async function POST(request: Request) {
     );
   }
 
-  let result = analyzeResumeMatch(resumeText, jobDescription);
+  let result: AnalysisResult | null = null;
+  let analyzerProvider: AnalyzerProvider = "keyword";
+  const apiMessages: string[] = [];
 
-  if (canUseGeminiAnalyzer()) {
-    try {
-      result = await analyzeResumeWithGemini({
-        resumeText,
-        jobDescription,
-        jobTitle,
-        companyName,
-      });
-    } catch (error) {
-      console.error("Gemini analyzer failed. Trying OpenAI or keyword fallback.", error);
-    }
-  } else if (canUseAiAnalyzer()) {
+  if (canUseAiAnalyzer()) {
     try {
       result = await analyzeResumeWithAi({
         resumeText,
@@ -64,10 +98,41 @@ export async function POST(request: Request) {
         jobTitle,
         companyName,
       });
+      analyzerProvider = "openai";
     } catch (error) {
-      console.error("AI analyzer failed. Falling back to keyword matcher.", error);
+      const message = `OpenAI failed: ${getErrorMessage(error)}.`;
+      apiMessages.push(message);
+      console.error(`${message} Trying Gemini backup.`, error);
     }
+  } else {
+    apiMessages.push("OpenAI skipped: OPENAI_API_KEY is not configured.");
   }
+
+  if (!result && canUseGeminiAnalyzer()) {
+    try {
+      result = await analyzeResumeWithGemini({
+        resumeText,
+        jobDescription,
+        jobTitle,
+        companyName,
+      });
+      analyzerProvider = "gemini";
+    } catch (error) {
+      const message = `Gemini failed: ${getErrorMessage(error)}.`;
+      apiMessages.push(message);
+      console.error(`${message} Falling back to keyword matcher.`, error);
+    }
+  } else if (!result) {
+    apiMessages.push("Gemini skipped: GEMINI_API_KEY is not configured.");
+  }
+
+  if (!result) {
+    result = analyzeResumeMatch(resumeText, jobDescription);
+    analyzerProvider = "keyword";
+    apiMessages.push("Keyword fallback used because AI analysis was unavailable.");
+  }
+
+  result = attachAnalyzerMetadata(result, analyzerProvider, apiMessages);
 
   const resume = await prisma.resume.create({
     data: {

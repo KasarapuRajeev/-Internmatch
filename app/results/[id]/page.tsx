@@ -85,6 +85,22 @@ function getRecommendationTone(recommendation: string) {
   return "border-blue-300/30 bg-blue-500/10 text-blue-100";
 }
 
+function getProviderLabel(report: ReadinessReport | null) {
+  if (report?.analyzerProvider === "openai") {
+    return "Analyzer used: OpenAI";
+  }
+
+  if (report?.analyzerProvider === "gemini") {
+    return "Analyzer used: Gemini backup";
+  }
+
+  if (report?.analyzerProvider === "keyword") {
+    return "Analyzer used: keyword fallback";
+  }
+
+  return report?.engine === "ai" ? "Analyzer used: AI readiness engine" : "Analyzer used: keyword fallback";
+}
+
 export default async function ResultPage({ params }: ResultPageProps) {
   const user = await getCurrentUser();
 
@@ -109,7 +125,8 @@ export default async function ResultPage({ params }: ResultPageProps) {
   const suggestions = asStringArray(analysis.suggestions);
   const suggestedProjects = asStringArray(analysis.suggestedProjects);
   const readinessReport = getReadinessReport(analysis.readinessReport);
-  const engineLabel = readinessReport?.engine === "ai" ? "AI readiness engine" : "Keyword fallback";
+  const engineLabel = getProviderLabel(readinessReport);
+  const apiMessages = asStringArray(readinessReport?.apiMessages);
   const recommendation = getConsistentRecommendation(
     analysis.matchScore,
     readinessReport?.applyRecommendation,
@@ -182,6 +199,16 @@ export default async function ResultPage({ params }: ResultPageProps) {
               <p className="mt-6 rounded-md border border-white/10 bg-slate-950/50 px-4 py-3 text-sm">
                 {engineLabel}
               </p>
+              {apiMessages.length > 0 ? (
+                <div className="mt-3 rounded-md border border-amber-300/20 bg-amber-400/10 px-4 py-3">
+                  <p className="text-sm font-semibold">API status</p>
+                  <ul className="mt-2 space-y-1 text-sm leading-6">
+                    {apiMessages.map((message) => (
+                      <li key={message}>{message}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
             </article>
 
             <article className="rounded-lg border border-white/10 bg-white/[0.04] p-8">
