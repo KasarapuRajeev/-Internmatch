@@ -197,7 +197,10 @@ export async function POST(request: Request) {
       missingSkills: result.missingSkills,
       suggestions: result.suggestions,
       suggestedProjects: result.suggestedProjects,
-      readinessReport: result.readinessReport,
+      readinessReport: {
+        ...result.readinessReport,
+        partialMatches: result.partialMatches ?? [],
+      },
     },
     select: { id: true },
   });

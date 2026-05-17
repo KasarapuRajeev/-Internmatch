@@ -6,10 +6,17 @@ export type ResumeBulletImprovement = {
   whyItHelps: string;
 };
 
+export type PartialSkillMatch = {
+  skill: string;
+  currentEvidence: string;
+  gap: string;
+};
+
 export type ReadinessReport = {
   engine: "ai" | "keyword";
   analyzerProvider?: "openai" | "gemini" | "keyword";
   apiMessages?: string[];
+  partialMatches?: PartialSkillMatch[];
   skillFitScore: number;
   projectRelevanceScore: number;
   experienceFitScore: number;
@@ -26,6 +33,7 @@ export type ReadinessReport = {
 export type AnalysisResult = {
   matchScore: number;
   matchedSkills: string[];
+  partialMatches?: PartialSkillMatch[];
   missingSkills: string[];
   suggestions: string[];
   suggestedProjects: string[];

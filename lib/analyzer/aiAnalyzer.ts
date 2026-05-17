@@ -8,6 +8,19 @@ const reportSchema = {
   properties: {
     matchScore: { type: "integer", minimum: 0, maximum: 100 },
     matchedSkills: { type: "array", items: { type: "string" } },
+    partialMatches: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          skill: { type: "string" },
+          currentEvidence: { type: "string" },
+          gap: { type: "string" },
+        },
+        required: ["skill", "currentEvidence", "gap"],
+      },
+    },
     missingSkills: { type: "array", items: { type: "string" } },
     suggestions: { type: "array", items: { type: "string" } },
     suggestedProjects: { type: "array", items: { type: "string" } },
@@ -62,6 +75,7 @@ const reportSchema = {
   required: [
     "matchScore",
     "matchedSkills",
+    "partialMatches",
     "missingSkills",
     "suggestions",
     "suggestedProjects",
@@ -79,6 +93,17 @@ function clampScore(value: number) {
 
 function cleanStringArray(value: string[], maxItems: number) {
   return value.map((item) => item.trim()).filter(Boolean).slice(0, maxItems);
+}
+
+function cleanPartialMatches(value: AnalysisResult["partialMatches"]) {
+  return (value ?? [])
+    .map((item) => ({
+      skill: item.skill.trim(),
+      currentEvidence: item.currentEvidence.trim(),
+      gap: item.gap.trim(),
+    }))
+    .filter((item) => item.skill && item.currentEvidence && item.gap)
+    .slice(0, 10);
 }
 
 function normalizeReport(result: AnalysisResult): AnalysisResult {
@@ -104,6 +129,7 @@ function normalizeReport(result: AnalysisResult): AnalysisResult {
   return {
     matchScore,
     matchedSkills: cleanStringArray(result.matchedSkills, 12),
+    partialMatches: cleanPartialMatches(result.partialMatches),
     missingSkills: cleanStringArray(result.missingSkills, 12),
     suggestions: cleanStringArray(result.suggestions, 8),
     suggestedProjects: cleanStringArray(result.suggestedProjects, 6),
@@ -137,7 +163,7 @@ export async function analyzeResumeWithAi({
       {
         role: "system",
         content:
-          "You are InternMatch's internship readiness evaluator. Score strictly from evidence in the resume and job description. Do not invent experience. Give practical, student-friendly improvement advice.",
+          "You are InternMatch's internship readiness evaluator. Score strictly from evidence in the resume and job description. Do not invent experience. Put only fully proven skills in matchedSkills. Skills marked beginner, basic, familiar, learning, exposure, or similar belong in partialMatches with currentEvidence and gap. Give practical, student-friendly improvement advice.",
       },
       {
         role: "user",

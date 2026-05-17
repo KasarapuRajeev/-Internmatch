@@ -59,6 +59,7 @@ export function analyzeResumeMatch(resumeText: string, jobDescription: string): 
   return {
     matchScore,
     matchedSkills,
+    partialMatches: [],
     missingSkills,
     suggestions: buildSuggestions(missingSkills, matchScore),
     suggestedProjects: buildProjectIdeas(missingSkills),

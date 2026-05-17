@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "../../../lib/auth";
 import { getConsistentRecommendation } from "../../../lib/analyzer/recommendation";
 import { prisma } from "../../../lib/prisma";
-import { ReadinessReport } from "../../../types/analysis";
+import { PartialSkillMatch, ReadinessReport } from "../../../types/analysis";
 
 type ResultPageProps = {
   params: Promise<{ id: string }>;
@@ -11,6 +11,20 @@ type ResultPageProps = {
 
 function asStringArray(value: unknown) {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+}
+
+function asPartialMatches(value: unknown) {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  return value.filter(
+    (item): item is PartialSkillMatch =>
+      isRecord(item) &&
+      typeof item.skill === "string" &&
+      typeof item.currentEvidence === "string" &&
+      typeof item.gap === "string",
+  );
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -125,6 +139,7 @@ export default async function ResultPage({ params }: ResultPageProps) {
   const suggestions = asStringArray(analysis.suggestions);
   const suggestedProjects = asStringArray(analysis.suggestedProjects);
   const readinessReport = getReadinessReport(analysis.readinessReport);
+  const partialMatches = asPartialMatches(readinessReport?.partialMatches);
   const engineLabel = getProviderLabel(readinessReport);
   const apiMessages = asStringArray(readinessReport?.apiMessages);
   const recommendation = getConsistentRecommendation(
@@ -232,12 +247,18 @@ export default async function ResultPage({ params }: ResultPageProps) {
                 {readinessReport?.summary ??
                   "This report compares your resume with the internship description and highlights what to improve before applying."}
               </p>
-              <div className="mt-6 grid gap-4 sm:grid-cols-2">
+              <div className="mt-6 grid gap-4 sm:grid-cols-3">
                 <SummaryMetric
-                  label="Matched skills"
+                  label="Strong matches"
                   value={matchedSkills.length}
-                  description="skills found"
+                  description="fully proven"
                   tone="success"
+                />
+                <SummaryMetric
+                  label="Partial matches"
+                  value={partialMatches.length}
+                  description="need stronger proof"
+                  tone="warning"
                 />
                 <SummaryMetric
                   label="Missing skills"
@@ -262,10 +283,15 @@ export default async function ResultPage({ params }: ResultPageProps) {
 
         <section className="grid gap-6 lg:grid-cols-2">
           <ResultList
-            title="Matched skills"
+            title="Strong matches"
             items={matchedSkills}
-            empty="No clear matched skills found yet."
+            empty="No fully proven skills found yet."
             tone="success"
+          />
+          <PartialMatchList
+            title="Partial matches"
+            items={partialMatches}
+            empty="No partial matches found."
           />
           <ResultList
             title="Missing skills"
@@ -336,11 +362,13 @@ function SummaryMetric({
   label: string;
   value: number;
   description: string;
-  tone: "success" | "danger";
+  tone: "success" | "warning" | "danger";
 }) {
   const toneClass =
     tone === "success"
       ? "border-emerald-400/20 bg-emerald-400/10 text-emerald-200"
+      : tone === "warning"
+        ? "border-amber-300/20 bg-amber-400/10 text-amber-100"
       : "border-red-400/20 bg-red-500/10 text-red-200";
 
   return (
@@ -350,6 +378,38 @@ function SummaryMetric({
         {value} {description}
       </p>
     </div>
+  );
+}
+
+function PartialMatchList({
+  title,
+  items,
+  empty,
+}: {
+  title: string;
+  items: PartialSkillMatch[];
+  empty: string;
+}) {
+  return (
+    <article className="rounded-lg border border-white/10 bg-white/[0.04] p-6">
+      <h2 className="text-xl font-semibold">{title}</h2>
+      {items.length > 0 ? (
+        <ul className="mt-4 space-y-3">
+          {items.map((item) => (
+            <li
+              key={`${item.skill}-${item.currentEvidence}`}
+              className="rounded-md border border-amber-300/20 bg-amber-400/10 px-4 py-3 text-sm leading-6 text-slate-300"
+            >
+              <p className="font-semibold text-amber-100">{item.skill}</p>
+              <p className="mt-2 text-slate-300">{item.currentEvidence}</p>
+              <p className="mt-2 text-slate-400">{item.gap}</p>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-4 text-sm text-slate-500">{empty}</p>
+      )}
+    </article>
   );
 }
 

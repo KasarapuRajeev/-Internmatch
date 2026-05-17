@@ -7,6 +7,18 @@ const reportSchema = {
   properties: {
     matchScore: { type: Type.INTEGER },
     matchedSkills: { type: Type.ARRAY, items: { type: Type.STRING } },
+    partialMatches: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          skill: { type: Type.STRING },
+          currentEvidence: { type: Type.STRING },
+          gap: { type: Type.STRING },
+        },
+        required: ["skill", "currentEvidence", "gap"],
+      },
+    },
     missingSkills: { type: Type.ARRAY, items: { type: Type.STRING } },
     suggestions: { type: Type.ARRAY, items: { type: Type.STRING } },
     suggestedProjects: { type: Type.ARRAY, items: { type: Type.STRING } },
@@ -56,6 +68,7 @@ const reportSchema = {
   required: [
     "matchScore",
     "matchedSkills",
+    "partialMatches",
     "missingSkills",
     "suggestions",
     "suggestedProjects",
@@ -74,6 +87,27 @@ function clampScore(value: number) {
 function cleanStringArray(value: unknown, maxItems: number) {
   return Array.isArray(value)
     ? value.map((item) => String(item).trim()).filter(Boolean).slice(0, maxItems)
+    : [];
+}
+
+function cleanPartialMatches(value: unknown) {
+  return Array.isArray(value)
+    ? value
+        .filter(
+          (item): item is { skill: unknown; currentEvidence: unknown; gap: unknown } =>
+            typeof item === "object" &&
+            item !== null &&
+            "skill" in item &&
+            "currentEvidence" in item &&
+            "gap" in item,
+        )
+        .map((item) => ({
+          skill: String(item.skill).trim(),
+          currentEvidence: String(item.currentEvidence).trim(),
+          gap: String(item.gap).trim(),
+        }))
+        .filter((item) => item.skill && item.currentEvidence && item.gap)
+        .slice(0, 10)
     : [];
 }
 
@@ -103,6 +137,7 @@ function normalizeReport(result: AnalysisResult): AnalysisResult {
   return {
     matchScore,
     matchedSkills: cleanStringArray(result.matchedSkills, 12),
+    partialMatches: cleanPartialMatches(result.partialMatches),
     missingSkills: cleanStringArray(result.missingSkills, 12),
     suggestions: cleanStringArray(result.suggestions, 8),
     suggestedProjects: cleanStringArray(result.suggestedProjects, 6),
@@ -138,6 +173,8 @@ export async function analyzeResumeWithGemini({
         "Scoring rules:",
         "- Be harsh and realistic, like a Google recruiter screening a competitive internship.",
         "- Count skills marked as beginner, basic, familiar, learning, or exposure as only 30% of full skill credit, not 100%.",
+        "- Put only fully proven skills in matchedSkills. If the resume mentions beginner/basic/familiar/learning/exposure, put that skill in partialMatches instead of matchedSkills.",
+        "- Each partialMatches item must explain the resume evidence and the remaining gap.",
         "- Beginner React.js must not equal production React.js. Basic Git must not equal CI/CD or team Git workflow experience.",
         "- If the resume has no real internship, job, freelance, research, open-source, or production-style experience, cap experienceFitScore at 40.",
         "- Missing bonus/preferred skills must reduce the overall matchScore, not only the missingSkills list.",
@@ -157,7 +194,7 @@ export async function analyzeResumeWithGemini({
       responseMimeType: "application/json",
       responseSchema: reportSchema,
       systemInstruction:
-        "You are InternMatch's internship readiness evaluator and must behave like a strict Google recruiter screening a competitive internship. Score only from evidence in the resume and job description. Do not invent experience or assume unstated skills. Skills described as beginner, basic, familiar, learning, exposure, or similar count as only 30% of full skill credit, not 100%. Beginner React.js must not equal production React.js. Basic Git must not equal CI/CD or team Git workflow experience. If there is no real internship, job, freelance, research, open-source, or production-style experience, experienceFitScore must be 40 or lower. Missing bonus or preferred skills must reduce the overall matchScore. Be harsh and realistic, but give practical student-friendly improvement advice. Return only structured JSON. Set readinessReport.engine to ai.",
+        "You are InternMatch's internship readiness evaluator and must behave like a strict Google recruiter screening a competitive internship. Score only from evidence in the resume and job description. Do not invent experience or assume unstated skills. Put only fully proven skills in matchedSkills. Skills described as beginner, basic, familiar, learning, exposure, or similar must go in partialMatches instead of matchedSkills and count as only 30% of full skill credit, not 100%. Each partialMatches item must explain the resume evidence and the remaining gap. Beginner React.js must not equal production React.js. Basic Git must not equal CI/CD or team Git workflow experience. If there is no real internship, job, freelance, research, open-source, or production-style experience, experienceFitScore must be 40 or lower. Missing bonus or preferred skills must reduce the overall matchScore. Be harsh and realistic, but give practical student-friendly improvement advice. Return only structured JSON. Set readinessReport.engine to ai.",
     },
   });
 
